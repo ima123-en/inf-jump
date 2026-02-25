@@ -1,0 +1,63 @@
+-- Infinite Jump Loadstring
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+if not getgenv().SchmecktInfJump then
+    getgenv().SchmecktInfJump = {
+        Active = false,
+        JumpConnection = nil,
+        FallConnection = nil,
+        JumpForce = 50,
+        ClampFallSpeed = 80
+    }
+end
+
+local IJ = getgenv().SchmecktInfJump
+
+function IJ.Enable()
+    if IJ.Active then return end
+    IJ.Active = true
+    
+    if IJ.JumpConnection then IJ.JumpConnection:Disconnect() end
+    if IJ.FallConnection then IJ.FallConnection:Disconnect() end
+    
+    IJ.FallConnection = RunService.Heartbeat:Connect(function()
+        if not IJ.Active then return end
+        local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if root and root.AssemblyLinearVelocity.Y < -IJ.ClampFallSpeed then
+            root.AssemblyLinearVelocity = Vector3.new(
+                root.AssemblyLinearVelocity.X, 
+                -IJ.ClampFallSpeed, 
+                root.AssemblyLinearVelocity.Z
+            )
+        end
+    end)
+    
+    IJ.JumpConnection = UserInputService.JumpRequest:Connect(function()
+        if not IJ.Active then return end
+        local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if root then
+            root.AssemblyLinearVelocity = Vector3.new(
+                root.AssemblyLinearVelocity.X, 
+                IJ.JumpForce, 
+                root.AssemblyLinearVelocity.Z
+            )
+        end
+    end)
+end
+
+function IJ.Disable()
+    IJ.Active = false
+    if IJ.JumpConnection then 
+        IJ.JumpConnection:Disconnect() 
+        IJ.JumpConnection = nil 
+    end
+    if IJ.FallConnection then 
+        IJ.FallConnection:Disconnect() 
+        IJ.FallConnection = nil 
+    end
+end
+
+return IJ
